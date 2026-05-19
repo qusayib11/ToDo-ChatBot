@@ -1,0 +1,1195 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ToDo app — قائمة المهام</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0f;
+  --surface: #12121a;
+  --surface2: #1a1a26;
+  --border: rgba(255,255,255,0.07);
+  --accent: #6c63ff;
+  --accent2: #ff6584;
+  --accent3: #43e97b;
+  --text: #f0f0ff;
+  --text2: #8888aa;
+  --text3: #4a4a6a;
+  --high: #ff4757;
+  --med: #ffa502;
+  --low: #2ed573;
+  --radius: 16px;
+
+  /* Chatbot */
+  --chat-bg: #0d0d16;
+  --chat-surface: #14141f;
+  --chat-border: rgba(108,99,255,0.2);
+  --chat-user: #6c63ff;
+  --chat-ai: #1e1e2e;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  font-family: 'Tajawal', sans-serif;
+  background: var(--bg);
+  min-height: 100vh;
+  color: var(--text);
+  overflow-x: hidden;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  top: -200px; right: -200px;
+  width: 600px; height: 600px;
+  background: radial-gradient(circle, rgba(108,99,255,0.12) 0%, transparent 70%);
+  pointer-events: none;
+}
+body::after {
+  content: '';
+  position: fixed;
+  bottom: -200px; left: -200px;
+  width: 500px; height: 500px;
+  background: radial-gradient(circle, rgba(255,101,132,0.08) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.app {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 48px 24px 80px;
+  position: relative;
+  z-index: 1;
+}
+
+/* Header */
+.header { margin-bottom: 48px; }
+.header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.logo { display: flex; align-items: center; gap: 12px; }
+.logo-icon {
+  width: 42px; height: 42px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+}
+.logo-text {
+  font-size: 22px; font-weight: 900; letter-spacing: -0.5px;
+  background: linear-gradient(135deg, #fff 0%, var(--accent) 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.date-badge {
+  font-size: 13px; color: var(--text2);
+  background: var(--surface2); border: 1px solid var(--border);
+  padding: 6px 14px; border-radius: 20px;
+}
+.header-sub { font-size: 14px; color: var(--text3); margin-top: 4px; padding-right: 54px; }
+
+/* Stats */
+.stats {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 12px; margin-bottom: 32px;
+}
+.stat-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 20px;
+  position: relative; overflow: hidden; transition: transform .2s;
+}
+.stat-card:hover { transform: translateY(-2px); }
+.stat-card::before {
+  content: ''; position: absolute; top: -20px; right: -20px;
+  width: 60px; height: 60px; border-radius: 50%; opacity: 0.1;
+}
+.stat-card.s-total::before { background: var(--accent); }
+.stat-card.s-done::before  { background: var(--low); }
+.stat-card.s-pend::before  { background: var(--accent2); }
+
+.stat-num { font-size: 36px; font-weight: 900; line-height: 1; margin-bottom: 6px; }
+.s-total .stat-num { color: var(--accent); }
+.s-done  .stat-num { color: var(--low); }
+.s-pend  .stat-num { color: var(--accent2); }
+.stat-lbl { font-size: 13px; color: var(--text2); }
+
+/* Progress */
+.progress-wrap {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 20px 24px; margin-bottom: 28px;
+  display: flex; align-items: center; gap: 20px;
+}
+.progress-info { flex: 1; }
+.progress-title { font-size: 14px; color: var(--text2); margin-bottom: 10px; }
+.progress-bar { height: 6px; background: var(--surface2); border-radius: 10px; overflow: hidden; }
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent3));
+  border-radius: 10px; transition: width .5s cubic-bezier(.4,0,.2,1); width: 0%;
+}
+.progress-pct { font-size: 28px; font-weight: 900; color: var(--accent3); min-width: 64px; text-align: center; }
+
+/* Input */
+.input-section {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 24px; margin-bottom: 24px;
+}
+.input-label {
+  font-size: 12px; font-weight: 700; color: var(--text3);
+  letter-spacing: 1px; text-transform: uppercase; margin-bottom: 12px;
+}
+.input-main { display: flex; gap: 10px; margin-bottom: 14px; }
+.task-input {
+  flex: 1; background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 12px; padding: 14px 18px; font-size: 15px;
+  font-family: 'Tajawal', sans-serif; color: var(--text); outline: none;
+  transition: border-color .2s, box-shadow .2s; direction: rtl;
+}
+.task-input::placeholder { color: var(--text3); }
+.task-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(108,99,255,0.15); }
+.task-input.shake { animation: shake .3s ease; border-color: var(--high); }
+@keyframes shake {
+  0%,100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
+.add-btn {
+  padding: 14px 24px;
+  background: linear-gradient(135deg, var(--accent), #8b7fff);
+  border: none; border-radius: 12px; color: #fff; font-size: 20px;
+  cursor: pointer; transition: transform .15s, box-shadow .15s;
+  box-shadow: 0 4px 20px rgba(108,99,255,0.3); flex-shrink: 0;
+}
+.add-btn:hover { transform: scale(1.05); box-shadow: 0 6px 28px rgba(108,99,255,0.45); }
+.add-btn:active { transform: scale(0.97); }
+
+.priority-row { display: flex; gap: 8px; margin-bottom: 10px; }
+.pri-btn {
+  flex: 1; padding: 9px 12px; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--surface2);
+  color: var(--text2); font-size: 13px; font-family: 'Tajawal', sans-serif;
+  cursor: pointer; transition: all .2s;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+.pri-btn.active-high   { background: rgba(255,71,87,0.15);  border-color: var(--high); color: var(--high); }
+.pri-btn.active-medium { background: rgba(255,165,2,0.15);  border-color: var(--med);  color: var(--med); }
+.pri-btn.active-low    { background: rgba(46,213,115,0.15); border-color: var(--low);  color: var(--low); }
+
+.dot { width: 7px; height: 7px; border-radius: 50%; }
+.dot-h { background: var(--high); }
+.dot-m { background: var(--med); }
+.dot-l { background: var(--low); }
+
+.err-msg {
+  font-size: 13px; color: var(--high); margin-top: 8px; display: none;
+  animation: fadeIn .2s ease;
+}
+@keyframes fadeIn { from { opacity:0; transform: translateY(-4px); } to { opacity:1; transform: translateY(0); } }
+
+/* Controls */
+.controls { display: flex; gap: 10px; margin-bottom: 20px; }
+.search-wrap { flex: 1; position: relative; }
+.search-icon {
+  position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+  color: var(--text3); font-size: 15px; pointer-events: none;
+}
+.search-inp {
+  width: 100%; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 12px 40px 12px 16px;
+  font-size: 14px; font-family: 'Tajawal', sans-serif; color: var(--text);
+  outline: none; direction: rtl; transition: border-color .2s;
+}
+.search-inp::placeholder { color: var(--text3); }
+.search-inp:focus { border-color: var(--accent); }
+
+.filter-sel {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 12px 16px; font-size: 13px;
+  font-family: 'Tajawal', sans-serif; color: var(--text2); outline: none; cursor: pointer;
+}
+.filter-sel:focus { border-color: var(--accent); }
+
+/* Tasks */
+.tasks-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.tasks-title { font-size: 13px; font-weight: 700; letter-spacing: 1px; color: var(--text3); text-transform: uppercase; }
+.clear-btn {
+  font-size: 12px; color: var(--high); background: rgba(255,71,87,0.1);
+  border: 1px solid rgba(255,71,87,0.2); border-radius: 8px; padding: 5px 12px;
+  cursor: pointer; font-family: 'Tajawal', sans-serif; transition: all .2s;
+}
+.clear-btn:hover { background: rgba(255,71,87,0.2); }
+.tasks-list { display: flex; flex-direction: column; gap: 10px; }
+
+/* Empty */
+.empty { text-align: center; padding: 60px 20px; color: var(--text3); }
+.empty-icon { font-size: 56px; margin-bottom: 16px; opacity: 0.5; }
+.empty-text { font-size: 16px; }
+.empty-sub  { font-size: 13px; margin-top: 6px; opacity: 0.7; }
+
+/* Task card */
+.task-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 18px 20px;
+  display: flex; align-items: center; gap: 16px;
+  transition: transform .2s, box-shadow .2s, opacity .3s;
+  animation: slideUp .3s ease; position: relative; overflow: hidden;
+}
+.task-card::before {
+  content: ''; position: absolute; right: 0; top: 0; bottom: 0;
+  width: 3px; border-radius: 0 4px 4px 0;
+}
+.task-card.p-high::before   { background: var(--high); }
+.task-card.p-medium::before { background: var(--med); }
+.task-card.p-low::before    { background: var(--low); }
+@keyframes slideUp {
+  from { opacity:0; transform: translateY(12px); }
+  to   { opacity:1; transform: translateY(0); }
+}
+.task-card:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(0,0,0,0.3); border-color: rgba(255,255,255,0.12); }
+.task-card.completed { opacity: 0.5; }
+.task-card.completed .task-text { text-decoration: line-through; color: var(--text3); }
+
+.check-btn {
+  width: 26px; height: 26px; border-radius: 50%;
+  border: 2px solid var(--text3); background: transparent; cursor: pointer;
+  flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+  transition: all .2s; font-size: 13px; color: transparent;
+}
+.check-btn:hover { border-color: var(--low); }
+.check-btn.checked { background: var(--low); border-color: var(--low); color: #fff; }
+
+.task-body { flex: 1; min-width: 0; }
+.task-text { font-size: 15px; color: var(--text); line-height: 1.5; word-break: break-word; }
+.task-meta { display: flex; gap: 8px; margin-top: 6px; align-items: center; flex-wrap: wrap; }
+.pri-tag { font-size: 11px; font-weight: 700; padding: 2px 10px; border-radius: 20px; letter-spacing: 0.3px; }
+.tag-high   { background: rgba(255,71,87,0.15);  color: var(--high); }
+.tag-medium { background: rgba(255,165,2,0.15);  color: var(--med);  }
+.tag-low    { background: rgba(46,213,115,0.15); color: var(--low);  }
+.task-date  { font-size: 11px; color: var(--text3); }
+
+.task-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.action-btn {
+  width: 32px; height: 32px; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--surface2);
+  color: var(--text2); cursor: pointer; font-size: 14px;
+  display: flex; align-items: center; justify-content: center; transition: all .2s;
+}
+.action-btn:hover { border-color: var(--accent); color: var(--accent); }
+.action-btn.del:hover { border-color: var(--high); color: var(--high); }
+
+/* Edit mode */
+.edit-input {
+  flex: 1; background: var(--surface2); border: 1px solid var(--accent);
+  border-radius: 10px; padding: 8px 14px; font-size: 14px;
+  font-family: 'Tajawal', sans-serif; color: var(--text); outline: none; direction: rtl;
+}
+.save-btn {
+  padding: 8px 16px; background: var(--accent); border: none;
+  border-radius: 10px; color: #fff; font-size: 13px;
+  font-family: 'Tajawal', sans-serif; cursor: pointer; white-space: nowrap;
+}
+
+/* ==============================
+   CHATBOT STYLES
+   ============================== */
+
+/* زر فتح الشات - يطير في الزاوية */
+#chatToggle {
+  position: fixed;
+  bottom: 28px;
+  left: 28px;
+  width: 58px; height: 58px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), #8b7fff);
+  border: none;
+  color: #fff;
+  font-size: 24px;
+  cursor: pointer;
+  box-shadow: 0 6px 30px rgba(108,99,255,0.5);
+  z-index: 1000;
+  transition: transform .3s, box-shadow .3s;
+  display: flex; align-items: center; justify-content: center;
+}
+#chatToggle:hover {
+  transform: scale(1.1) rotate(10deg);
+  box-shadow: 0 10px 40px rgba(108,99,255,0.65);
+}
+
+/* نقطة "مشغول" تشتغل وقت التحميل */
+#thinkingDot {
+  position: absolute;
+  top: 4px; left: 4px;
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  background: var(--accent3);
+  border: 2px solid var(--bg);
+  display: none;
+  animation: pulse 1s infinite;
+}
+@keyframes pulse {
+  0%,100% { opacity:1; transform: scale(1); }
+  50%      { opacity:0.5; transform: scale(0.8); }
+}
+
+/* نافذة الشات */
+#chatWindow {
+  position: fixed;
+  bottom: 100px;
+  left: 28px;
+  width: 360px;
+  height: 520px;
+  background: var(--chat-bg);
+  border: 1px solid var(--chat-border);
+  border-radius: 20px;
+  display: flex;
+  flex-direction: column;
+  z-index: 999;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.6), 0 0 0 1px rgba(108,99,255,0.1);
+  overflow: hidden;
+  /* الحالة الابتدائية: مخفي */
+  transform: translateY(20px) scale(0.92);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform .35s cubic-bezier(.34,1.56,.64,1), opacity .3s ease;
+}
+#chatWindow.open {
+  transform: translateY(0) scale(1);
+  opacity: 1;
+  pointer-events: all;
+}
+
+/* هيدر الشات */
+.chat-header {
+  padding: 16px 18px;
+  background: var(--chat-surface);
+  border-bottom: 1px solid var(--chat-border);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.chat-avatar {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+.chat-header-info { flex: 1; }
+.chat-name { font-size: 14px; font-weight: 700; color: var(--text); }
+.chat-status { font-size: 11px; color: var(--accent3); display: flex; align-items: center; gap: 4px; }
+.status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent3); }
+.chat-close {
+  width: 28px; height: 28px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface2);
+  color: var(--text2); cursor: pointer; font-size: 14px;
+  display: flex; align-items: center; justify-content: center;
+  transition: all .2s;
+}
+.chat-close:hover { border-color: var(--high); color: var(--high); }
+
+/* منطقة الرسائل */
+.chat-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.chat-messages::-webkit-scrollbar { width: 4px; }
+.chat-messages::-webkit-scrollbar-track { background: transparent; }
+.chat-messages::-webkit-scrollbar-thumb { background: var(--text3); border-radius: 4px; }
+
+/* بالون رسالة */
+.msg {
+  display: flex;
+  gap: 8px;
+  animation: msgIn .25s ease;
+}
+@keyframes msgIn {
+  from { opacity:0; transform: translateY(8px); }
+  to   { opacity:1; transform: translateY(0); }
+}
+.msg.user { flex-direction: row-reverse; }
+
+.msg-avatar {
+  width: 28px; height: 28px; border-radius: 50%;
+  background: var(--surface2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; flex-shrink: 0; align-self: flex-end;
+}
+.msg.user .msg-avatar { background: var(--accent); }
+
+.msg-bubble {
+  max-width: 80%;
+  padding: 10px 14px;
+  border-radius: 16px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  word-break: break-word;
+}
+.msg.ai .msg-bubble {
+  background: var(--chat-ai);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-bottom-right-radius: 4px;
+}
+.msg.user .msg-bubble {
+  background: var(--accent);
+  color: #fff;
+  border-bottom-left-radius: 4px;
+}
+
+/* رسالة "يفكر..." */
+.typing-indicator {
+  display: flex; gap: 4px; align-items: center;
+  padding: 12px 16px;
+}
+.typing-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--text3); animation: typingAnim 1.2s infinite;
+}
+.typing-dot:nth-child(2) { animation-delay: .2s; }
+.typing-dot:nth-child(3) { animation-delay: .4s; }
+@keyframes typingAnim {
+  0%,60%,100% { transform: translateY(0); opacity: 0.4; }
+  30%          { transform: translateY(-6px); opacity: 1; }
+}
+
+/* بالون رسالة النظام (تأكيد العملية) */
+.msg-system {
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--accent3);
+  background: rgba(67,233,123,0.08);
+  border: 1px solid rgba(67,233,123,0.15);
+  border-radius: 10px;
+  padding: 6px 12px;
+  margin: 0 auto;
+  max-width: 90%;
+}
+.msg-system.err {
+  color: var(--high);
+  background: rgba(255,71,87,0.08);
+  border-color: rgba(255,71,87,0.15);
+}
+
+/* input الشات */
+.chat-input-wrap {
+  padding: 12px;
+  border-top: 1px solid var(--chat-border);
+  background: var(--chat-surface);
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.chat-inp {
+  flex: 1;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: 13.5px;
+  font-family: 'Tajawal', sans-serif;
+  color: var(--text);
+  outline: none;
+  direction: rtl;
+  resize: none;
+  transition: border-color .2s;
+  max-height: 100px;
+}
+.chat-inp::placeholder { color: var(--text3); }
+.chat-inp:focus { border-color: var(--accent); }
+
+.chat-send {
+  width: 40px; height: 40px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent), #8b7fff);
+  border: none; color: #fff; font-size: 16px;
+  cursor: pointer; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  transition: transform .15s, box-shadow .15s;
+  box-shadow: 0 4px 15px rgba(108,99,255,0.35);
+  align-self: flex-end;
+}
+.chat-send:hover { transform: scale(1.08); }
+.chat-send:active { transform: scale(0.95); }
+.chat-send:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-top">
+      <div class="logo">
+        <div class="logo-icon">✓</div>
+        <div class="logo-text">ToDo app</div>
+      </div>
+      <div class="date-badge" id="dateBadge"></div>
+    </div>
+    <div class="header-sub">نظّم مهامك، أنجز أهدافك</div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats">
+    <div class="stat-card s-total">
+      <div class="stat-num" id="totalCount">0</div>
+      <div class="stat-lbl">إجمالي المهام</div>
+    </div>
+    <div class="stat-card s-done">
+      <div class="stat-num" id="doneCount">0</div>
+      <div class="stat-lbl">منجزة</div>
+    </div>
+    <div class="stat-card s-pend">
+      <div class="stat-num" id="pendCount">0</div>
+      <div class="stat-lbl">قيد التنفيذ</div>
+    </div>
+  </div>
+
+  <!-- Progress -->
+  <div class="progress-wrap">
+    <div class="progress-info">
+      <div class="progress-title">نسبة الإنجاز</div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </div>
+    <div class="progress-pct" id="progressPct">0%</div>
+  </div>
+
+  <!-- Input -->
+  <div class="input-section">
+    <div class="input-label">مهمة جديدة</div>
+    <div class="input-main">
+      <input class="task-input" id="taskInput" placeholder="ما الذي تريد إنجازه اليوم؟" />
+      <button class="add-btn" onclick="addTask()">+</button>
+    </div>
+    <div class="priority-row">
+      <button class="pri-btn active-high" id="btn-high" onclick="setPri('high')">
+        <span class="dot dot-h"></span> عالية
+      </button>
+      <button class="pri-btn" id="btn-medium" onclick="setPri('medium')">
+        <span class="dot dot-m"></span> متوسطة
+      </button>
+      <button class="pri-btn" id="btn-low" onclick="setPri('low')">
+        <span class="dot dot-l"></span> منخفضة
+      </button>
+    </div>
+    <div class="err-msg" id="errMsg">⚠ الرجاء كتابة نص المهمة أولاً</div>
+  </div>
+
+  <!-- Controls -->
+  <div class="controls">
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input class="search-inp" id="searchInp" placeholder="ابحث في مهامك..." oninput="render()" />
+    </div>
+    <select class="filter-sel" id="filterSel" onchange="render()">
+      <option value="all">الكل</option>
+      <option value="pending">قيد التنفيذ</option>
+      <option value="completed">منجزة</option>
+      <option value="high">أولوية عالية</option>
+      <option value="medium">أولوية متوسطة</option>
+      <option value="low">أولوية منخفضة</option>
+    </select>
+  </div>
+
+  <!-- Tasks -->
+  <div class="tasks-header">
+    <div class="tasks-title" id="tasksTitle">المهام</div>
+    <button class="clear-btn" onclick="clearDone()">حذف المنجزة</button>
+  </div>
+  <div class="tasks-list" id="tasksList"></div>
+
+</div>
+
+<!-- ==============================
+     CHATBOT UI
+     ============================== -->
+
+<!-- زر الفتح -->
+<button id="chatToggle" onclick="toggleChat()" title="تحدث مع المساعد">
+  <span id="chatIcon">🤖</span>
+  <div id="thinkingDot"></div>
+</button>
+
+<!-- نافذة الشات -->
+<div id="chatWindow">
+  <div class="chat-header">
+    <div class="chat-avatar">🤖</div>
+    <div class="chat-header-info">
+      <div class="chat-name">مساعد المهام</div>
+      <div class="chat-status"><span class="status-dot"></span> متصل</div>
+    </div>
+    <button class="chat-close" onclick="toggleChat()">✕</button>
+  </div>
+
+  <div class="chat-messages" id="chatMessages">
+    <!-- رسالة ترحيب أولية -->
+  </div>
+
+  <div class="chat-input-wrap">
+    <textarea
+      class="chat-inp"
+      id="chatInp"
+      placeholder="أضف مهمة، احذف، عدّل، أو اسألني أي شيء..."
+      rows="1"
+    ></textarea>
+    <button class="chat-send" id="chatSendBtn" onclick="sendMessage()">➤</button>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   GROQ API KEY
+   ============================================================ */
+const GROQ_API_KEY = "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"; // استبدل هذا بمفتاحك من Groq
+const GROQ_MODEL = "llama-3.3-70b-versatile"; // نموذج قوي ومجاني
+
+/* ============================================================
+   TODO LOGIC (نفس الكود الأصلي)
+   ============================================================ */
+let tasks = JSON.parse(localStorage.getItem('tf_tasks') || '[]');
+let pri = 'high';
+
+const days   = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const months = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const now = new Date();
+document.getElementById('dateBadge').textContent = `${days[now.getDay()]} ${now.getDate()} ${months[now.getMonth()]}`;
+
+function setPri(p) {
+  pri = p;
+  ['high','medium','low'].forEach(x => {
+    document.getElementById('btn-'+x).className = 'pri-btn' + (x===p ? ' active-'+x : '');
+  });
+}
+
+function addTask(text, priority) {
+  // لما يُستدعى يدوياً من الصفحة
+  if (text === undefined) {
+    const inp = document.getElementById('taskInput');
+    text = inp.value.trim();
+    if (!text) {
+      inp.classList.add('shake');
+      document.getElementById('errMsg').style.display = 'block';
+      setTimeout(() => { inp.classList.remove('shake'); document.getElementById('errMsg').style.display = 'none'; }, 2000);
+      return false;
+    }
+    priority = pri;
+    inp.value = '';
+  }
+  // التأكد إن الأولوية صحيحة
+  if (!['high','medium','low'].includes(priority)) priority = 'medium';
+  tasks.unshift({ id: Date.now(), text, pri: priority, done: false, date: `${now.getDate()} ${months[now.getMonth()]}` });
+  save(); render();
+  return true;
+}
+
+function toggle(id) {
+  const t = tasks.find(t=>t.id===id);
+  if(t) { t.done = !t.done; save(); render(); }
+}
+
+function del(id) {
+  tasks = tasks.filter(t=>t.id!==id);
+  save(); render();
+}
+
+// البحث عن مهمة بالنص (جزئي)
+function findTaskByText(searchText) {
+  searchText = searchText.toLowerCase().trim();
+  return tasks.find(t => t.text.toLowerCase().includes(searchText));
+}
+
+function startEdit(id) {
+  const t = tasks.find(t=>t.id===id);
+  if(!t) return;
+  const card = document.querySelector(`[data-id="${id}"]`);
+  card.querySelector('.task-body').innerHTML = `<input class="edit-input" id="ei-${id}" value="${t.text}">`;
+  card.querySelector('.task-actions').innerHTML = `<button class="save-btn" onclick="saveEdit(${id})">حفظ</button>`;
+  document.getElementById('ei-'+id).focus();
+}
+
+function saveEdit(id) {
+  const v = document.getElementById('ei-'+id).value.trim();
+  if(!v) return;
+  const t = tasks.find(t=>t.id===id);
+  if(t) { t.text = v; save(); render(); }
+}
+
+// تعديل نص مهمة من AI
+function editTaskByText(searchText, newText) {
+  const t = findTaskByText(searchText);
+  if(!t) return false;
+  t.text = newText;
+  save(); render();
+  return true;
+}
+
+// حذف مهمة من AI
+function deleteTaskByText(searchText) {
+  const t = findTaskByText(searchText);
+  if(!t) return false;
+  tasks = tasks.filter(x => x.id !== t.id);
+  save(); render();
+  return true;
+}
+
+function clearDone() { tasks = tasks.filter(t=>!t.done); save(); render(); }
+function save() { localStorage.setItem('tf_tasks', JSON.stringify(tasks)); }
+
+function getFiltered() {
+  const s = document.getElementById('searchInp').value.toLowerCase();
+  const f = document.getElementById('filterSel').value;
+  return tasks.filter(t => {
+    if(s && !t.text.toLowerCase().includes(s)) return false;
+    if(f==='all') return true;
+    if(f==='pending') return !t.done;
+    if(f==='completed') return t.done;
+    return t.pri === f;
+  });
+}
+
+function render() {
+  const done  = tasks.filter(t=>t.done).length;
+  const total = tasks.length;
+  const pct   = total ? Math.round(done/total*100) : 0;
+
+  document.getElementById('totalCount').textContent = total;
+  document.getElementById('doneCount').textContent  = done;
+  document.getElementById('pendCount').textContent  = total - done;
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressPct').textContent  = pct + '%';
+
+  const filtered = getFiltered();
+  document.getElementById('tasksTitle').textContent = `المهام (${filtered.length})`;
+
+  const list = document.getElementById('tasksList');
+  if(!filtered.length) {
+    list.innerHTML = `<div class="empty"><div class="empty-icon">🌙</div><div class="empty-text">لا توجد مهام مطابقة</div><div class="empty-sub">أضف مهمة جديدة من الأعلى</div></div>`;
+    return;
+  }
+
+  const pLabel = {high:'عالية', medium:'متوسطة', low:'منخفضة'};
+  const pTag   = {high:'tag-high', medium:'tag-medium', low:'tag-low'};
+
+  list.innerHTML = filtered.map(t => `
+    <div class="task-card p-${t.pri} ${t.done?'completed':''}" data-id="${t.id}">
+      <button class="check-btn ${t.done?'checked':''}" onclick="toggle(${t.id})">${t.done?'✓':''}</button>
+      <div class="task-body">
+        <div class="task-text">${t.text}</div>
+        <div class="task-meta">
+          <span class="pri-tag ${pTag[t.pri]}">${pLabel[t.pri]}</span>
+          <span class="task-date">${t.date}</span>
+        </div>
+      </div>
+      <div class="task-actions">
+        <button class="action-btn" onclick="startEdit(${t.id})" title="تعديل">✏</button>
+        <button class="action-btn del" onclick="del(${t.id})" title="حذف">✕</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+document.getElementById('taskInput').addEventListener('keypress', e => { if(e.key==='Enter') addTask(); });
+render();
+
+/* ============================================================
+   CHATBOT LOGIC
+   ============================================================ */
+
+let chatOpen = false;
+// سجل المحادثة للـ AI (نحتفظ فيه عشان يتذكر السياق)
+let chatHistory = [];
+
+// ======= الأدوات (tools) اللي بيعرفها الـ AI =======
+// كل أداة عبارة عن function بيقدر الـ AI يستدعيها
+const agentTools = [
+  {
+    type: "function",
+    function: {
+      name: "add_task",
+      description: "تضيف مهمة جديدة إلى قائمة المهام. استخدمها عندما يطلب المستخدم إضافة مهمة.",
+      parameters: {
+        type: "object",
+        properties: {
+          text:     { type: "string",  description: "نص المهمة" },
+          priority: { type: "string",  enum: ["high","medium","low"], description: "أولوية المهمة: high=عالية, medium=متوسطة, low=منخفضة" }
+        },
+        required: ["text", "priority"]
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "delete_task",
+      description: "تحذف مهمة موجودة بناءً على نصها. استخدمها عندما يطلب المستخدم حذف مهمة.",
+      parameters: {
+        type: "object",
+        properties: {
+          search_text: { type: "string", description: "جزء من نص المهمة المراد حذفها" }
+        },
+        required: ["search_text"]
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "edit_task",
+      description: "تعدّل نص مهمة موجودة. استخدمها عندما يطلب المستخدم تعديل أو تغيير مهمة.",
+      parameters: {
+        type: "object",
+        properties: {
+          search_text: { type: "string", description: "جزء من نص المهمة الأصلية للبحث عنها" },
+          new_text:    { type: "string", description: "النص الجديد للمهمة" }
+        },
+        required: ["search_text", "new_text"]
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "list_tasks",
+      description: "تعرض قائمة المهام الحالية. استخدمها عندما يسأل المستخدم عن مهامه.",
+      parameters: { type: "object", properties: {} }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "toggle_task",
+      description: "تغيّر حالة مهمة بين منجزة وغير منجزة. استخدمها عندما يقول المستخدم: اعمل المهمة منجزة، خليها مكتملة، ارجعها غير منجزة، أو أي عبارة مشابهة.",
+      parameters: {
+        type: "object",
+        properties: {
+          search_text: { type: "string", description: "جزء من نص المهمة المراد تغيير حالتها" }
+        },
+        required: ["search_text"]
+      }
+    }
+  }
+];
+
+// ======= System Prompt للـ AI =======
+// هاد بيحدد شخصية الـ AI وكيف يتصرف
+function buildSystemPrompt() {
+  const tasksSummary = tasks.length === 0
+    ? "لا توجد مهام حالياً."
+    : tasks.map((t,i) => {
+        const p = {high:'عالية', medium:'متوسطة', low:'منخفضة'}[t.pri];
+        const s = t.done ? '✅ منجزة' : '⏳ قيد التنفيذ';
+        return `${i+1}. "${t.text}" — أولوية: ${p} — الحالة: ${s}`;
+      }).join('\n');
+
+  return `أنت مساعد ذكي لإدارة قائمة المهام. تحدث دائماً بالعربية.
+
+=== قائمة المهام الحالية ===
+${tasksSummary}
+
+=== قواعد صارمة يجب اتباعها حرفياً ===
+
+[ إضافة مهمة ]
+- إذا قال المستخدم "أضف مهمة" أو "ضيف مهمة" أو ما شابه بدون ذكر نص المهمة:
+  → اسأله أولاً: "ما نص المهمة التي تريد إضافتها؟"
+  → بعد أن يعطيك النص، اسأله: "ما أولوية هذه المهمة؟ (عالية / متوسطة / منخفضة)"
+  → فقط بعد الحصول على النص والأولوية معاً، استدعِ أداة add_task.
+- إذا ذكر النص والأولوية معاً في رسالة واحدة (مثل: "أضف مهمة عالية: اجتماع الفريق"):
+  → نفّذ مباشرة بدون أسئلة.
+
+[ حذف مهمة ]
+- إذا قال المستخدم "احذف مهمة" أو "امسح مهمة" بدون تحديد أي مهمة:
+  → اعرض قائمة المهام الموجودة واسأله: "أي مهمة تريد حذفها؟"
+  → بعد أن يحدد المهمة، استدعِ أداة delete_task.
+- إذا حدّد المهمة مباشرة (مثل: "احذف مهمة الاجتماع"):
+  → نفّذ مباشرة.
+
+[ تعديل مهمة ]
+- إذا قال المستخدم "عدّل مهمة" أو "غيّر مهمة" بدون تفاصيل:
+  → اعرض قائمة المهام واسأله: "أي مهمة تريد تعديلها؟"
+  → بعد أن يحدد، اسأله: "ما النص الجديد للمهمة؟"
+  → بعد الحصول على المهمة والنص الجديد، استدعِ أداة edit_task.
+- إذا ذكر كل شي مباشرة (مثل: "عدّل مهمة الاجتماع إلى اجتماع الفريق"):
+  → نفّذ مباشرة.
+
+[ أسئلة عامة ]
+- إذا سألك المستخدم أي سؤال لا علاقة له بالمهام (علم، تاريخ، برمجة، نصائح، إلخ):
+  → أجب عليه مباشرة كـ AI ذكي بدون استخدام أي أداة.
+  → لا تستدعِ أي أداة لأسئلة المعلومات العامة إطلاقاً.
+
+[ تغيير حالة المهمة (منجزة / غير منجزة) ]
+- إذا قال المستخدم "اعمل مهمة كذا منجزة" أو "خليها مكتملة" أو "ارجعها غير منجزة" أو ما شابه:
+  → إذا حدّد اسم المهمة مباشرة: نفّذ باستخدام أداة toggle_task مباشرة.
+  → إذا لم يحدد أي مهمة: اعرض القائمة واسأله أي مهمة يريد تغيير حالتها.
+- الأداة toggle_task تعكس الحالة تلقائياً: منجزة → غير منجزة، وغير منجزة → منجزة.
+
+[ قاعدة ذهبية ]
+لا تستدعِ أي أداة حتى تجمع كل المعلومات المطلوبة من المستخدم.
+لا تخترع معلومات أو تفترض نص المهمة أو أولويتها.`;
+}
+
+// ======= تنفيذ الأداة بعد ما يقررها الـ AI =======
+function executeTool(name, args) {
+  if (name === "add_task") {
+    const ok = addTask(args.text, args.priority);
+    if (ok) {
+      const pLabel = {high:'عالية', medium:'متوسطة', low:'منخفضة'}[args.priority];
+      return `✅ تمت إضافة المهمة: "${args.text}" بأولوية ${pLabel}`;
+    }
+    return "❌ فشلت الإضافة.";
+  }
+
+  if (name === "delete_task") {
+    const ok = deleteTaskByText(args.search_text);
+    return ok ? `✅ تم حذف المهمة التي تحتوي: "${args.search_text}"` : `❌ لم أجد مهمة تحتوي: "${args.search_text}"`;
+  }
+
+  if (name === "edit_task") {
+    const ok = editTaskByText(args.search_text, args.new_text);
+    return ok ? `✅ تم تعديل المهمة إلى: "${args.new_text}"` : `❌ لم أجد مهمة تحتوي: "${args.search_text}"`;
+  }
+
+  if (name === "list_tasks") {
+    if (tasks.length === 0) return "لا توجد مهام حالياً.";
+    return tasks.map((t,i) => {
+      const p = {high:'عالية', medium:'متوسطة', low:'منخفضة'}[t.pri];
+      const s = t.done ? '✅' : '⏳';
+      return `${i+1}. ${s} "${t.text}" — ${p}`;
+    }).join('\n');
+  }
+
+  if (name === "toggle_task") {
+    // نبحث عن المهمة بالنص الجزئي
+    const t = findTaskByText(args.search_text);
+    if (!t) return `❌ لم أجد مهمة تحتوي: "${args.search_text}"`;
+    // نعكس الحالة: منجزة → غير منجزة، والعكس
+    t.done = !t.done;
+    save(); render();
+    const newStatus = t.done ? "منجزة ✅" : "غير منجزة ⏳";
+    return `✅ تم تغيير حالة "${t.text}" إلى ${newStatus}`;
+  }
+
+  return "أداة غير معروفة.";
+}
+
+// ======= إرسال طلب للـ Gemini API =======
+// Gemini API مختلف عن Groq: بيستخدم endpoint مختلف وصيغة مختلفة للرسائل والـ tools
+// ======= إرسال طلب للـ Groq API =======
+async function callGroq(messages) {
+  const body = {
+    model: GROQ_MODEL,
+    messages: messages,
+    tools: agentTools,
+    temperature: 0.3,
+    max_tokens: 1024
+  };
+
+  const res = await fetch(
+    "https://api.groq.com/openai/v1/chat/completions",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${GROQ_API_KEY}`
+      },
+      body: JSON.stringify(body)
+    }
+  );
+
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error?.message || "خطأ في الاتصال بـ Groq");
+  }
+
+  return await res.json();
+}
+// ======= المنطق الرئيسي للـ Agent =======
+// هون بيحصل الـ "agentic loop":
+// 1. نبعث رسالة للـ AI
+// 2. إذا رجع tool call → ننفذه ونعيد النتيجة للـ AI
+// 3. إذا رجع رد نصي → نعرضه
+async function runAgent(userText) {
+  setLoading(true);
+
+  // نضيف رسالة المستخدم لسجل المحادثة
+  chatHistory.push({ role: "user", content: userText });
+
+  // نبني الرسائل: system + تاريخ المحادثة
+  const messages = [
+    { role: "system", content: buildSystemPrompt() },
+    ...chatHistory
+  ];
+
+  try {
+    // الجولة الأولى: نسأل الـ AI
+    let response =  await callGroq(messages);
+    let choice   = response.choices[0];
+
+    // ======= Agentic Loop =======
+    // ممكن الـ AI يستدعي أكثر من أداة بنفس الرد
+    // أو يستدعي أداة ثم يعطي رد نصي
+    while (choice.finish_reason === "tool_calls") {
+      const toolCalls = choice.message.tool_calls;
+
+      // نضيف رد الـ AI (اللي يحتوي tool_calls) للسجل
+      chatHistory.push({
+        role: "assistant",
+        content: choice.message.content || null,
+        tool_calls: toolCalls
+      });
+
+      // ننفذ كل أداة ونجمع النتائج
+      const toolResults = [];
+      for (const tc of toolCalls) {
+        const args   = JSON.parse(tc.function.arguments);
+        const result = executeTool(tc.function.name, args);
+
+        // نضيف نتيجة كل أداة للسجل
+        chatHistory.push({
+          role: "tool",
+          tool_call_id: tc.id,
+          name: tc.function.name,   // مطلوب لـ Gemini عشان يعرف أي function رجعت النتيجة
+          content: result
+        });
+
+        toolResults.push(result);
+      }
+
+      // نعيد الرسائل كلها للـ AI عشان يعطينا الرد النهائي
+      const updatedMessages = [
+        { role: "system", content: buildSystemPrompt() },
+        ...chatHistory
+      ];
+
+    response = await callGroq(updatedMessages);
+      choice   = response.choices[0];
+    }
+
+    // الرد النهائي النصي من الـ AI
+    const finalText = choice.message.content || "تمت العملية.";
+    chatHistory.push({ role: "assistant", content: finalText });
+
+    appendMessage("ai", finalText);
+
+  } catch(e) {
+    appendSystemMsg("❌ " + e.message, true);
+  } finally {
+    setLoading(false);
+  }
+}
+
+/* ============================================================
+   CHATBOT UI FUNCTIONS
+   ============================================================ */
+
+function toggleChat() {
+  chatOpen = !chatOpen;
+  document.getElementById('chatWindow').classList.toggle('open', chatOpen);
+  document.getElementById('chatIcon').textContent = chatOpen ? '✕' : '🤖';
+
+  // أول مرة نفتح → نحط رسالة الترحيب
+  if (chatOpen && document.getElementById('chatMessages').children.length === 0) {
+    appendMessage("ai", "مرحباً! 👋 أنا مساعدك لإدارة المهام.\n\nأقدر أضيف، أحذف، أو أعدّل مهامك، أو أجاوب أي سؤال عندك. كيف أساعدك؟");
+  }
+
+  if (chatOpen) {
+    setTimeout(() => document.getElementById('chatInp').focus(), 350);
+  }
+}
+
+function appendMessage(role, text) {
+  const container = document.getElementById('chatMessages');
+  removeTyping();
+
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+
+  // نحول السطور الجديدة لـ <br>
+  const formatted = text.replace(/\n/g, '<br>');
+
+  div.innerHTML = `
+    <div class="msg-avatar">${role === 'user' ? '👤' : '🤖'}</div>
+    <div class="msg-bubble">${formatted}</div>
+  `;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+}
+
+function appendSystemMsg(text, isErr = false) {
+  const container = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = `msg-system${isErr ? ' err' : ''}`;
+  div.textContent = text;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+}
+
+function showTyping() {
+  const container = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = 'msg ai';
+  div.id = 'typingMsg';
+  div.innerHTML = `
+    <div class="msg-avatar">🤖</div>
+    <div class="msg-bubble">
+      <div class="typing-indicator">
+        <div class="typing-dot"></div>
+        <div class="typing-dot"></div>
+        <div class="typing-dot"></div>
+      </div>
+    </div>
+  `;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+}
+
+function removeTyping() {
+  const t = document.getElementById('typingMsg');
+  if(t) t.remove();
+}
+
+function setLoading(on) {
+  document.getElementById('chatSendBtn').disabled = on;
+  document.getElementById('thinkingDot').style.display = on ? 'block' : 'none';
+  if (on) {
+    showTyping();
+  }
+}
+
+async function sendMessage() {
+  const inp  = document.getElementById('chatInp');
+  const text = inp.value.trim();
+  if (!text) return;
+
+  inp.value = '';
+  inp.style.height = 'auto';
+  appendMessage("user", text);
+  await runAgent(text);
+}
+
+// Enter للإرسال، Shift+Enter لسطر جديد
+document.getElementById('chatInp').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+});
+
+// Auto-resize الـ textarea
+document.getElementById('chatInp').addEventListener('input', function() {
+  this.style.height = 'auto';
+  this.style.height = Math.min(this.scrollHeight, 100) + 'px';
+});
+</script>
+</body>
+</html>
